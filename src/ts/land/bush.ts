@@ -2,8 +2,8 @@ import { BUSH_BLOCK } from "../../config/blocks";
 import {
   ADD_BUSH_INTERVAL,
   BUSH_COVERAGE_PERCENTAGE,
-  BUSHES,
 } from "../../config/config";
+import { BUSHES } from "../../config/storage";
 import { UpdateInventorySlot } from "../features/Inventoary";
 
 export class Bush {

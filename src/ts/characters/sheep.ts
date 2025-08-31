@@ -1,9 +1,9 @@
 import { BLOCK_SIZE } from "../../config/blocks";
 import {
-  SHEEP,
   SHEEP_MOVE,
   SHEEP_SOUND,
 } from "../../config/config";
+import { SHEEP } from "../../config/storage";
 import { UpdateInventorySlot } from "../features/Inventoary";
 import { playSound } from "../features/sounds";
 
