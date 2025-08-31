@@ -1,3 +1,4 @@
+// bush config
 export const GROW_GRASS_TIME = 60000; // 1 minute in milliseconds
 export const ADD_BUSH_INTERVAL = 300000; // 5 minutes in milliseconds
 export const BUSH_COVERAGE_PERCENTAGE = 0.2;
