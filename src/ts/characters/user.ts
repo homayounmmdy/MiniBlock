@@ -1,4 +1,4 @@
-import { BLOCK_SIZE } from "../../config/config";
+import { BLOCK_SIZE } from "../../config/blocks";
 import { playSound } from "../features/sounds";
 
 export class User {

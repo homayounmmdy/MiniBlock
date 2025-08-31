@@ -1,4 +1,5 @@
-import { ADD_BUSH_SHEEP, AMOUNT_SHEEP, BLOCK_SIZE } from "../config/config.ts";
+import { BLOCK_SIZE } from "../config/blocks.ts";
+import { ADD_BUSH_SHEEP, AMOUNT_SHEEP } from "../config/config.ts";
 import { Sheep } from "./characters/sheep.ts";
 import { User } from "./characters/user.ts";
 import { SoundController } from "./Controller/soundController.ts";

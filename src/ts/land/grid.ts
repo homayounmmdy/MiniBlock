@@ -1,7 +1,6 @@
+import { DIRT_BLOCK, GRASS_BLOCK } from "../../config/blocks.ts";
 import {
-  GRASS_CELL,
   GROW_GRASS_TIME,
-  SOILD_CELL,
 } from "../../config/config.js";
 import { CellType } from "../../types/types.ts";
 import { playSound } from "../features/sounds.ts";
@@ -61,14 +60,14 @@ export class Grid {
     const cell = document.createElement("div");
     cell.classList.add("grid-cell");
     cell.dataset.type = "grass";
-    cell.style.backgroundImage = `url(${GRASS_CELL})`;
+    cell.style.backgroundImage = `url(${GRASS_BLOCK})`;
     return cell;
   }
 
   private updateCellType(cell: HTMLElement, type: CellType) {
     try {
       cell.dataset.type = type;
-      const imageUrl = type === "grass" ? GRASS_CELL : SOILD_CELL;
+      const imageUrl = type === "grass" ? GRASS_BLOCK : DIRT_BLOCK;
       if (!imageUrl) throw new Error(`Image URL for ${type} is not defined.`);
       cell.style.backgroundImage = `url(${imageUrl})`;
     } catch (error) {

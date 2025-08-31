@@ -1,5 +1,5 @@
+import { BLOCK_SIZE } from "../../config/blocks";
 import {
-  BLOCK_SIZE,
   SHEEP,
   SHEEP_MOVE,
   SHEEP_SOUND,

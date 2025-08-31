@@ -1,6 +1,6 @@
+import { BUSH_BLOCK } from "../../config/blocks";
 import {
   ADD_BUSH_INTERVAL,
-  BUSH_CELL,
   BUSH_COVERAGE_PERCENTAGE,
   BUSHES,
 } from "../../config/config";
@@ -50,7 +50,7 @@ export class Bush {
 
         if (cell.dataset.type === "grass") {
           cell.dataset.type = "bush";
-          cell.style.backgroundImage = `url(${BUSH_CELL})`;
+          cell.style.backgroundImage = `url(${BUSH_BLOCK})`;
           addedBushes++;
         }
       }
