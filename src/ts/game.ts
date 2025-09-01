@@ -5,6 +5,7 @@ import { User } from "./characters/user.ts";
 import { SoundController } from "./Controller/soundController.ts";
 import { UpdateInventorySlot } from "./features/Inventoary.ts";
 import { Grid } from "./land/grid.ts";
+import './features/time.ts';
 
 class Game {
   private blockElement: HTMLElement;
