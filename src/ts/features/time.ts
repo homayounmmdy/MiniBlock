@@ -1,36 +1,35 @@
+import { TIME } from "../../config/storage";
+
 document.addEventListener("DOMContentLoaded", function () {
-  const timeElement = document.getElementById("time");
+  const timeElement = document.getElementById("time") as HTMLElement;
 
-
-  let realSeconds = 0;
-  let gameMinutes = 0;
-  let gameHours = 0;
+  // Load saved game minutes or start at 0
+  let gameMinutes = parseInt(localStorage.getItem(TIME) || "0", 10);
 
   function updateClock() {
-    // Update real seconds
-    realSeconds = (realSeconds % 60) + 1;
+    // Advance 1 game minute every real second
+    gameMinutes++;
 
-    // Update progress bar for seconds
+    // Calculate game hours & minutes
+    const gameHours = Math.floor(gameMinutes / 60) % 24; // 0–23
+    const minutes = gameMinutes % 60; // 0–59
 
-    // Update game time (each second = 1 game minute)
-    gameMinutes = realSeconds;
-
-    // Calculate game hours
-    gameHours = Math.floor(gameMinutes / 60);
-
-    // Format time as HH:MM
+    // Format as HH:MM
     const formattedTime = `${String(gameHours).padStart(
-      2,
-      "0"
-    )}<span class="colon">:</span>${String(gameMinutes % 60).padStart(2, "0")}`;
+        2,
+        "0"
+    )}<span class="colon">:</span>${String(minutes).padStart(2, "0")}`;
 
-    // Update display
+    // Save raw gameMinutes so it persists
+    localStorage.setItem(TIME, String(gameMinutes));
+
+    // Show formatted time
     timeElement.innerHTML = formattedTime;
   }
 
-  // Initial update
+  // Initial render
   updateClock();
 
-  // Update every second
-  setInterval(updateClock, 1000);
+  // Tick every real second
+  setInterval(updateClock, 1000);
 });
