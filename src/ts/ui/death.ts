@@ -12,12 +12,13 @@ export class DeathScreen {
     });
   }
 
-  show(day: number, best: number, cause: string): void {
+  show(day: number, best: number, cause: string, kills = 0): void {
     this.root.innerHTML = `
       <div class="death-card">
         <h1>You died</h1>
         <p>${cause}</p>
         <p>You made it to <b>day ${day}</b>. Best: day ${best}.</p>
+        ${kills ? `<p>Zombies defeated: ${kills}</p>` : ""}
         <p class="small">You lose half of what you carry.</p>
         <button class="respawn">Respawn</button>
       </div>`;

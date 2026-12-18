@@ -3,9 +3,24 @@ import { ADD_BUSH_SHEEP } from "../config/config.ts";
 import { ANIMALS, AnimalConfig } from "../config/animals.ts";
 import { ItemId, item } from "../config/items.ts";
 import { Recipe } from "../config/recipes.ts";
-import { BEST_DAYS, WORLD_SEED } from "../config/storage.ts";
+import { BEST_DAYS, WORLD_SEED, ZOMBIES_KILLED } from "../config/storage.ts";
 import { MINUTES_PER_SECOND, REACH } from "../config/survival.ts";
 import { WORLD_COLUMNS, WORLD_ROWS } from "../config/world.ts";
+import {
+  CAMPFIRE_SAFE,
+  FIST_DAMAGE,
+  SWORD_DAMAGE,
+  ZOMBIES_BASE,
+  ZOMBIES_MAX,
+  ZOMBIES_PER_DAY,
+  ZOMBIE_ATTACK_EVERY,
+  ZOMBIE_DAMAGE,
+  ZOMBIE_MOVE,
+  ZOMBIE_SPAWN_CHANCE,
+  ZOMBIE_SPAWN_MAX,
+  ZOMBIE_SPAWN_MIN,
+} from "../config/zombies.ts";
+import { Zombie } from "./characters/zombie.ts";
 import { Animal } from "./characters/animal.ts";
 import { Direction, User } from "./characters/user.ts";
 import { SoundController } from "./Controller/soundController.ts";
@@ -27,6 +42,8 @@ export class Game {
   readonly user: User;
   private camera: Camera;
   private animals: Animal[] = [];
+  zombies: Zombie[] = [];
+  kills = parseInt(localStorage.getItem(ZOMBIES_KILLED) || "0", 10) || 0;
   readonly clock = GameClock.load();
   readonly stats = Stats.load();
   readonly inventory = Inventory.load();
@@ -47,7 +64,7 @@ export class Game {
     this.camera = new Camera(this.world, WORLD_COLUMNS, WORLD_ROWS);
     this.user = new User(
       userElement,
-      (column, row) => this.alive && this.grid.isWalkable(column, row),
+      (column, row) => this.alive && this.grid.isWalkable(column, row) && !this.zombieAt(column, row),
       (x, y) => {
         this.camera.follow(x, y);
         this.updateNight();
@@ -88,6 +105,7 @@ export class Game {
     this.updateNight();
     this.hud.toast("Survive! Eat, drink and stay alive.");
     setInterval(() => this.tick(), 1000);
+    setInterval(() => this.moveZombies(Date.now()), ZOMBIE_MOVE);
   }
 
   get alive(): boolean {
@@ -101,20 +119,132 @@ export class Game {
     this.stats.advance(MINUTES_PER_SECOND);
     this.hud.showClock(this.clock);
     this.updateNight();
+    this.updateZombies();
     if (this.stats.isDead) {
       this.lastCause = this.stats.hunger === 0 ? "You starved." : "You died of thirst.";
       this.die();
     }
   }
 
+  // ---- zombies ----
+
+  zombieAt(column: number, row: number): Zombie | undefined {
+    return this.zombies.find((z) => !z.isDead && z.column === column && z.row === row);
+  }
+
+  private nearCampfire(column: number, row: number): boolean {
+    return this.grid
+      .campfires()
+      .some((c) => Math.max(Math.abs(c.column - column), Math.abs(c.row - row)) <= CAMPFIRE_SAFE);
+  }
+
+  /** How many zombies may be out tonight. */
+  get zombieLimit(): number {
+    return Math.min(ZOMBIES_MAX, ZOMBIES_BASE + ZOMBIES_PER_DAY * (this.clock.day - 1));
+  }
+
+  /** Each second: at night new zombies may show up; in daylight they burn away. */
+  updateZombies(random = Math.random): void {
+    this.zombies = this.zombies.filter((z) => !z.isDead);
+    if (!this.clock.isNight) {
+      if (this.zombies.length) {
+        this.zombies.forEach((z) => z.remove("burns"));
+        this.zombies = [];
+        this.hud.toast("The sun is up. The zombies burn away.");
+      }
+      return;
+    }
+    if (this.zombies.length < this.zombieLimit && random() < ZOMBIE_SPAWN_CHANCE) this.spawnZombie(random);
+  }
+
+  /** A zombie out of sight, on open ground, away from campfires. */
+  spawnZombie(random = Math.random): Zombie | undefined {
+    for (let tries = 0; tries < 40; tries++) {
+      const distance = ZOMBIE_SPAWN_MIN + Math.floor(random() * (ZOMBIE_SPAWN_MAX - ZOMBIE_SPAWN_MIN + 1));
+      const angle = random() * Math.PI * 2;
+      const column = this.user.column + Math.round(Math.cos(angle) * distance);
+      const row = this.user.row + Math.round(Math.sin(angle) * distance);
+      if (!this.grid.isWalkable(column, row) || this.nearCampfire(column, row) || this.zombieAt(column, row)) continue;
+      const zombie = new Zombie(this.world, { column, row }, (z) => this.hitZombie(z));
+      this.zombies.push(zombie);
+      return zombie;
+    }
+    return undefined;
+  }
+
+  /** Zombies walk toward the player and attack when next to them. */
+  moveZombies(now: number): void {
+    if (!this.alive) return;
+    const player = { column: this.user.column, row: this.user.row };
+    for (const zombie of this.zombies) {
+      if (zombie.isDead) continue;
+      if (zombie.distanceTo(player) <= 1) {
+        if (now - zombie.lastAttack >= ZOMBIE_ATTACK_EVERY) {
+          zombie.lastAttack = now;
+          this.hurt(ZOMBIE_DAMAGE, "A zombie got you.");
+          if (!this.alive) return;
+        }
+        continue;
+      }
+      zombie.stepToward(
+        player,
+        (column, row) =>
+          this.grid.isWalkable(column, row) &&
+          !this.zombieAt(column, row) &&
+          !this.nearCampfire(column, row) &&
+          !(column === player.column && row === player.row)
+      );
+    }
+  }
+
+  private hurt(damage: number, cause: string): void {
+    this.stats.damage(damage);
+    playSound("hit");
+    const flash = document.getElementById("hurtFlash");
+    if (flash) {
+      flash.classList.remove("on");
+      void flash.offsetWidth;
+      flash.classList.add("on");
+    }
+    if (this.stats.isDead) {
+      this.lastCause = cause;
+      this.die();
+    }
+  }
+
+  /** The player hits a zombie. */
+  hitZombie(zombie: Zombie): void {
+    if (!this.alive || zombie.isDead) return;
+    if (!this.inReach(zombie.column, zombie.row)) {
+      this.hud.toast("Too far. Let it come to you.");
+      return;
+    }
+    playSound("hit");
+    const killed = zombie.hit(this.has("sword") ? SWORD_DAMAGE : FIST_DAMAGE);
+    if (killed) {
+      this.kills++;
+      localStorage.setItem(ZOMBIES_KILLED, String(this.kills));
+      this.hud.toast(`Zombie down! (${this.kills} in all)`);
+      return;
+    }
+    // Knock it back a block when there is room
+    const dx = Math.sign(zombie.column - this.user.column);
+    const dy = Math.sign(zombie.row - this.user.row);
+    const back = { column: zombie.column + dx, row: zombie.row + dy };
+    if (this.grid.isWalkable(back.column, back.row) && !this.zombieAt(back.column, back.row)) zombie.moveTo(back);
+  }
+
   private die(): void {
     const best = Math.max(this.clock.day, parseInt(localStorage.getItem(BEST_DAYS) || "0", 10) || 0);
     localStorage.setItem(BEST_DAYS, String(best));
     playSound("hit");
-    this.death.show(this.clock.day, best, this.lastCause);
+    this.select(null);
+    this.death.show(this.clock.day, best, this.lastCause, this.kills);
   }
 
   respawn(): void {
+    this.zombies.forEach((z) => z.remove("burns"));
+    this.zombies = [];
     this.inventory.loseHalf();
     this.stats.reset();
     this.user.placeAt(Math.floor(WORLD_COLUMNS / 2), Math.floor(WORLD_ROWS / 2));
@@ -148,6 +278,7 @@ export class Game {
   /** True when a character stands on the cell. */
   private occupied(column: number, row: number): boolean {
     if (this.user.column === column && this.user.row === row) return true;
+    if (this.zombieAt(column, row)) return true;
     return this.animals.some((a) => !a.isDestroyed() && a.position.column === column && a.position.row === row);
   }
 

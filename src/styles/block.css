@@ -133,3 +133,53 @@
   outline: 3px dashed rgba(255, 255, 255, 0.85);
   outline-offset: -3px;
 }
+
+.world .zombie {
+  width: var(--blockSize);
+  height: var(--blockSize);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  background: url("/images/items/zombie.webp") center / cover no-repeat;
+  image-rendering: pixelated;
+  transition: transform 0.35s linear, opacity 0.5s;
+  cursor: crosshair;
+}
+
+.world .zombie.hurt {
+  animation: hurt 0.25s;
+}
+
+@keyframes hurt {
+  from { filter: brightness(2) sepia(1) hue-rotate(-50deg) saturate(5); }
+  to { filter: none; }
+}
+
+.world .zombie.dies {
+  opacity: 0;
+}
+
+.world .zombie.burns {
+  opacity: 0;
+  filter: brightness(2) sepia(1) hue-rotate(-30deg) saturate(6);
+}
+
+/* Hit by a zombie: the screen flashes red */
+.hurt-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 40%, rgba(200, 0, 0, 0.55));
+  opacity: 0;
+}
+
+.hurt-flash.on {
+  animation: flash 0.4s;
+}
+
+@keyframes flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

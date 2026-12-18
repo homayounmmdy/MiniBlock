@@ -21,7 +21,8 @@ export function playSound(soundName: SoundName) {
   const sound = sounds[soundName];
   if (sound) {
     sound.currentTime = 0; // Reset audio to start
-    sound.play();
+    // Browsers refuse to play before the player has touched the page; that is fine
+    sound.play()?.catch(() => {});
   } else {
     console.error(`Sound "${soundName}" not found.`);
   }

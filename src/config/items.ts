@@ -6,6 +6,7 @@ export type ItemId =
   | "cooked_meat"
   | "axe"
   | "pickaxe"
+  | "sword"
   | "campfire"
   | "wall";
 
@@ -36,6 +37,7 @@ export const ITEMS: ItemConfig[] = [
   },
   { id: "axe", name: "Axe", icon: "images/items/axe.webp", kind: "tool" },
   { id: "pickaxe", name: "Pickaxe", icon: "images/items/pickaxe.webp", kind: "tool" },
+  { id: "sword", name: "Sword", icon: "images/items/sword.webp", kind: "tool" },
   { id: "campfire", name: "Campfire", icon: "images/campfire.webp", kind: "place" },
   { id: "wall", name: "Wooden wall", icon: "images/wall.webp", kind: "place" },
 ];

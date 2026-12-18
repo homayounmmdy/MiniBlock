@@ -13,3 +13,4 @@ export const STATS = "stats";
 export const BEST_DAYS = "bestDays";
 // Campfires and walls the player built
 export const PLACED_BLOCKS = "placedBlocks";
+export const ZOMBIES_KILLED = "zombiesKilled";

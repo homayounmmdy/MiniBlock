@@ -10,6 +10,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
     </div>
   </div>
   <div class="night" id="night"></div>
+  <div class="hurt-flash" id="hurtFlash"></div>
   <div class="hud" id="hud"></div>
   <div class="inventory-box" id="hotbar"></div>
   <div class="dpad" aria-label="Move">
