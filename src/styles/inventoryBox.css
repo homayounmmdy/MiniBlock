@@ -1,6 +1,6 @@
 .inventory-box {
   display: grid;
-  grid-template-columns: repeat(3, 64px); /* 3 columns, each 64px wide */
+  grid-template-columns: repeat(4, 64px); /* 4 columns, each 64px wide */
   grid-gap: 8px; /* Space between slots */
   padding: 16px;
   background-color: #8b8b8b;
@@ -17,6 +17,7 @@
 }
 
 .slot {
+  position: relative;
   width: var(--blockSize);
   height: var(--blockSize);
   background-color: #c6c6c6;
@@ -37,4 +38,29 @@
 
 .inventory-box .sheep {
     background-image: url("/images/sheep.webp");
+}
+.inventory-box .chicken {
+    background-image: url("/images/chicken.webp");
+    image-rendering: pixelated;
+}
+
+.inventory-box .cow {
+    background-image: url("/images/cow.webp");
+    image-rendering: pixelated;
+}
+
+.slot span {
+    position: absolute;
+    right: 2px;
+    bottom: 0;
+    font: bold 13px/1.2 monospace;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+}
+
+@media (max-width: 480px) {
+  .inventory-box {
+    grid-template-columns: repeat(4, 54px);
+    padding: 10px;
+  }
 }

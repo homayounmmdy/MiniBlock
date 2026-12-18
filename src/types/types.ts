@@ -1,4 +1,4 @@
-export type CellType = "grass" | "bush" | "solid";
+export type CellType = "grass" | "bush" | "solid" | "water";
 export type SoundsFileType = {
   move: HTMLAudioElement;
   grassChange: HTMLAudioElement;

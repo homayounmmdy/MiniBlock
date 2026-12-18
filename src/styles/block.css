@@ -1,16 +1,25 @@
-.gridContainer {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--blockSize), 1fr));
-  grid-template-rows: repeat(auto-fill, minmax(var(--blockSize), 1fr));
-  width: 100%;
-  height: 100vh;
+.mainGround {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
   background-color: var(--green);
+}
+
+/* The whole world; the camera moves it so the player stays in the middle */
+.world {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 0;
+  transition: transform 0.12s ease-out;
+  will-change: transform;
 }
+
+.gridContainer {
+  display: grid;
+  background-color: var(--green);
+  position: relative;
+}
+
 .grid-cell {
   width: var(--blockSize);
   height: var(--blockSize);
@@ -19,15 +28,22 @@
   transition: background-image 0.3s ease;
   cursor: pointer;
   background-image: url("images/grass.webp");
-  background-position: center;
-  background-size: cover;
+  image-rendering: pixelated;
 }
+
+.grid-cell.water {
+  cursor: default;
+}
+
 .user {
   width: var(--blockSize);
   height: var(--blockSize);
   background-color: #c58c85;
   position: absolute;
-  transition: all 0.1s ease;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  transition: transform 0.1s ease;
   background-image: url("/images/user.jpg");
   background-position: center;
   background-size: cover;
@@ -35,15 +51,67 @@
   cursor: pointer;
 }
 
-.mainGround .sheep {
+.world .animal {
   width: var(--blockSize);
   height: var(--blockSize);
-  background-color: white;
   position: absolute;
-  background-image: url("/images/sheep.webp");
+  top: 0;
+  left: 0;
+  z-index: 2;
   background-size: cover;
   background-position: center;
-  transition: background-image 0.3s ease;
+  image-rendering: pixelated;
+  transition: transform 0.4s ease;
   cursor: pointer;
 }
 
+.world .animal.sheep {
+  background-color: white;
+  background-image: url("/images/sheep.webp");
+}
+
+.world .animal.chicken {
+  background-image: url("/images/chicken.webp");
+}
+
+.world .animal.cow {
+  background-image: url("/images/cow.webp");
+}
+
+/* On-screen arrows, only on touch screens */
+.dpad {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: 120px;
+  z-index: 100;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 4px;
+  user-select: none;
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .dpad {
+    display: grid;
+  }
+}
+
+.dpad-btn {
+  border: 3px solid #5a5a5a;
+  border-radius: 10px;
+  background: rgba(198, 198, 198, 0.85);
+  font-size: 20px;
+  color: #333;
+  touch-action: none;
+}
+
+.dpad-btn:active {
+  background: #a8a8a8;
+}
+
+.dpad .up { grid-column: 2; grid-row: 1; }
+.dpad .left { grid-column: 1; grid-row: 2; }
+.dpad .right { grid-column: 3; grid-row: 2; }
+.dpad .down { grid-column: 2; grid-row: 3; }
