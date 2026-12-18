@@ -1,14 +1,29 @@
-import { DIRT_BLOCK, GRASS_BLOCK, WATER_BLOCK } from "../../config/blocks.ts";
+import {
+  DIRT_BLOCK,
+  GRASS_BLOCK,
+  MOUNTAIN_BLOCK,
+  MOUNTAIN_PEAK_BLOCK,
+  STONE_BLOCK,
+  TREE_BLOCK,
+  WATER_BLOCK,
+} from "../../config/blocks.ts";
 import { GROW_GRASS_TIME } from "../../config/config.js";
 import { CellType } from "../../types/types.ts";
 import { playSound } from "../features/sounds.ts";
+import { Terrain } from "../world/worldGen.ts";
 import { Bush } from "./bush.ts";
+import { Resources, loadClearedCells, saveClearedCells } from "./resources.ts";
+
+// Cells a character cannot step on
+const BLOCKING: CellType[] = ["water", "tree", "stone", "mountain"];
 
 export class Grid {
   private container: HTMLElement;
   private blockSize: number;
   private cells: HTMLElement[];
   private bush: Bush;
+  private cleared: Set<number> = new Set();
+  readonly resources = new Resources();
   readonly columns: number;
   readonly rows: number;
 
@@ -21,16 +36,23 @@ export class Grid {
     this.bush = new Bush(this.cells);
 
     this.bush.loadBushCount();
+    this.resources.load();
   }
 
-  /** Builds the whole world; `water[i]` is true where cell i is water. */
-  create(water: boolean[]) {
+  /** Builds the whole world from its terrain, one entry per cell. */
+  create(terrain: Terrain[]) {
     this.container.style.gridTemplateColumns = `repeat(${this.columns}, ${this.blockSize}px)`;
     this.container.style.gridTemplateRows = `repeat(${this.rows}, ${this.blockSize}px)`;
 
+    // Trees and stones the player already took stay gone
+    this.cleared = loadClearedCells();
+
     const fragment = document.createDocumentFragment();
     for (let i = 0; i < this.columns * this.rows; i++) {
-      const cell = this.createCell(water[i] ? "water" : "grass");
+      let kind = terrain[i] ?? "grass";
+      if ((kind === "tree" || kind === "stone") && this.cleared.has(i)) kind = "grass";
+      const cell = this.createCell(kind);
+      cell.dataset.index = String(i);
       fragment.appendChild(cell);
       this.cells.push(cell);
     }
@@ -54,10 +76,16 @@ export class Grid {
     });
   }
 
-  /** True when a character can stand on this cell (inside the world and not water). */
+  /** The type of the cell, or undefined outside the world. */
+  typeAt(column: number, row: number): CellType | undefined {
+    if (column < 0 || row < 0 || column >= this.columns || row >= this.rows) return undefined;
+    return this.cells[row * this.columns + column]?.dataset.type as CellType | undefined;
+  }
+
+  /** True when a character can stand on this cell: inside the world, not water, a tree, a stone or a mountain. */
   isWalkable(column: number, row: number): boolean {
-    if (column < 0 || row < 0 || column >= this.columns || row >= this.rows) return false;
-    return this.cells[row * this.columns + column]?.dataset.type !== "water";
+    const type = this.typeAt(column, row);
+    return type !== undefined && !BLOCKING.includes(type);
   }
 
   /** A random cell characters can stand on. */
@@ -71,21 +99,32 @@ export class Grid {
   }
 
   landCellCount(): number {
-    return this.cells.filter((cell) => cell.dataset.type !== "water").length;
+    return this.cells.filter((cell) => !BLOCKING.includes(cell.dataset.type as CellType)).length;
   }
 
-  private createCell(type: "grass" | "water"): HTMLElement {
+  private createCell(kind: Terrain): HTMLElement {
     const cell = document.createElement("div");
     cell.classList.add("grid-cell");
-    if (type === "water") cell.classList.add("water");
+    const type: CellType = kind === "peak" ? "mountain" : kind;
     cell.dataset.type = type;
-    cell.style.backgroundImage = `url(${type === "water" ? WATER_BLOCK : GRASS_BLOCK})`;
+    if (type !== "grass") cell.classList.add(type);
+    if (kind === "peak") cell.classList.add("peak");
+    const images: Record<Terrain, string> = {
+      grass: GRASS_BLOCK,
+      water: WATER_BLOCK,
+      tree: TREE_BLOCK,
+      stone: STONE_BLOCK,
+      mountain: MOUNTAIN_BLOCK,
+      peak: MOUNTAIN_PEAK_BLOCK,
+    };
+    cell.style.backgroundImage = `url(${images[kind]})`;
     return cell;
   }
 
   private updateCellType(cell: HTMLElement, type: CellType) {
     try {
       cell.dataset.type = type;
+      cell.classList.remove("tree", "stone");
       const imageUrl = type === "grass" ? GRASS_BLOCK : DIRT_BLOCK;
       if (!imageUrl) throw new Error(`Image URL for ${type} is not defined.`);
       cell.style.backgroundImage = `url(${imageUrl})`;
@@ -94,7 +133,18 @@ export class Grid {
     }
   }
 
-  private handleCellClick(cell: HTMLElement) {
+  /** Takes a tree or stone away for good and gives its wood or stone to the player. */
+  private gather(cell: HTMLElement, resource: "wood" | "stone") {
+    this.updateCellType(cell, "grass");
+    const index = parseInt(cell.dataset.index || "", 10);
+    if (!Number.isNaN(index)) {
+      this.cleared.add(index);
+      saveClearedCells(this.cleared);
+    }
+    this.resources.add(resource);
+  }
+
+  handleCellClick(cell: HTMLElement) {
     const cellType = cell.dataset.type as CellType;
     if (cellType === "grass") {
       this.updateCellType(cell, "solid");
@@ -107,6 +157,13 @@ export class Grid {
       this.updateCellType(cell, "grass");
       playSound("bushRemove");
       this.bush.incrementBushCount();
+    } else if (cellType === "tree") {
+      playSound("bushRemove");
+      this.gather(cell, "wood");
+    } else if (cellType === "stone") {
+      playSound("hit");
+      this.gather(cell, "stone");
     }
+    // Mountains and water cannot be changed
   }
 }

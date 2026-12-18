@@ -34,26 +34,25 @@ export class Bush {
   }
 
   addBushes() {
-    const totalCells = this.cells.length;
-    const targetBushCount = Math.floor(totalCells * BUSH_COVERAGE_PERCENTAGE);
+    const grassCells = this.cells.filter((cell) => cell.dataset.type === "grass");
+    const landCells = this.cells.filter((cell) =>
+      ["grass", "bush", "solid"].includes(cell.dataset.type || "")
+    ).length;
+    const targetBushCount = Math.floor(landCells * BUSH_COVERAGE_PERCENTAGE);
     const currentBushCount = this.cells.filter(
       (cell) => cell.dataset.type === "bush"
     ).length;
-    const bushesToAdd = targetBushCount - currentBushCount;
+    let bushesToAdd = Math.min(targetBushCount - currentBushCount, grassCells.length);
 
-    if (bushesToAdd > 0) {
-      let addedBushes = 0;
-
-      while (addedBushes < bushesToAdd) {
-        const randomIndex = Math.floor(Math.random() * totalCells);
-        const cell = this.cells[randomIndex];
-
-        if (cell.dataset.type === "grass") {
-          cell.dataset.type = "bush";
-          cell.style.backgroundImage = `url(${BUSH_BLOCK})`;
-          addedBushes++;
-        }
-      }
+    // Only grass turns into bush; never water, trees, stones or mountains
+    while (bushesToAdd > 0) {
+      const index = Math.floor(Math.random() * grassCells.length);
+      const cell = grassCells[index];
+      grassCells[index] = grassCells[grassCells.length - 1];
+      grassCells.pop();
+      cell.dataset.type = "bush";
+      cell.style.backgroundImage = `url(${BUSH_BLOCK})`;
+      bushesToAdd--;
     }
   }
 

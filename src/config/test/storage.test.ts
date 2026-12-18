@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BUSHES, CHICKEN, COW, SHEEP, TIME, WORLD_SEED } from "../storage";
+import { BUSHES, CHICKEN, CLEARED_CELLS, COW, SHEEP, STONE, TIME, WOOD, WORLD_SEED } from "../storage";
 
 describe("local storage config", () => {
-  const keys = { BUSHES, SHEEP, CHICKEN, COW, TIME, WORLD_SEED };
+  const keys = { BUSHES, SHEEP, CHICKEN, COW, WOOD, STONE, TIME, WORLD_SEED, CLEARED_CELLS };
 
   it("it should define value for each constants", () => {
     Object.values(keys).forEach((key) => expect(key).toBeDefined());

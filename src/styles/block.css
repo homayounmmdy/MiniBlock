@@ -31,7 +31,8 @@
   image-rendering: pixelated;
 }
 
-.grid-cell.water {
+.grid-cell.water,
+.grid-cell.mountain {
   cursor: default;
 }
 

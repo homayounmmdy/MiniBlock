@@ -9,7 +9,7 @@ import { SoundController } from "./Controller/soundController.ts";
 import { UpdateInventorySlot } from "./features/Inventoary.ts";
 import { Grid } from "./land/grid.ts";
 import { Camera } from "./world/camera.ts";
-import { generateWorld, loadWorldSeed } from "./world/worldGen.ts";
+import { generateTerrain, loadWorldSeed } from "./world/worldGen.ts";
 import "./features/time.ts";
 
 class Game {
@@ -35,7 +35,7 @@ class Game {
 
   initialize(): void {
     const seed = loadWorldSeed(WORLD_SEED);
-    this.grid.create(generateWorld(WORLD_COLUMNS, WORLD_ROWS, seed));
+    this.grid.create(generateTerrain(WORLD_COLUMNS, WORLD_ROWS, seed));
     this.user.placeAt(Math.floor(WORLD_COLUMNS / 2), Math.floor(WORLD_ROWS / 2));
 
     for (const config of ANIMALS) {

@@ -1,4 +1,17 @@
-import { LAKE_SCALE, SPAWN_SAFE_RADIUS, WATER_LEVEL } from "../../config/world";
+import {
+  FOREST_DENSITY,
+  FOREST_SCALE,
+  FOREST_SHARE,
+  LAKE_SCALE,
+  MOUNTAIN_LEVEL,
+  MOUNTAIN_PEAK_SHARE,
+  MOUNTAIN_SCALE,
+  SPAWN_SAFE_RADIUS,
+  STONE_CHANCE,
+  STONE_FOOTHILL_CHANCE,
+  TREE_CHANCE,
+  WATER_LEVEL,
+} from "../../config/world";
 
 // Small fast seeded random number generator (mulberry32)
 export function seededRandom(seed: number): () => number {
@@ -105,4 +118,69 @@ export function generateWorld(columns: number, rows: number, seed: number): bool
     water = generateWaterMap(columns, rows, seed + i);
   }
   return water;
+}
+
+/** What stands on each cell of the world. */
+export type Terrain = "grass" | "water" | "tree" | "stone" | "mountain" | "peak";
+
+/** The value below which `share` of the values lie. */
+function cutoff(values: number[], share: number): number {
+  if (!values.length) return Infinity;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * share)))];
+}
+
+function nearSpawn(i: number, columns: number, rows: number, radius = SPAWN_SAFE_RADIUS): boolean {
+  const x = i % columns;
+  const y = Math.floor(i / columns);
+  return Math.abs(x - Math.floor(columns / 2)) <= radius && Math.abs(y - Math.floor(rows / 2)) <= radius;
+}
+
+/**
+ * The whole world for a seed: lakes, mountain ranges with snowy peaks, stones on the foothills
+ * and here and there, forests and lone trees. The same seed always gives the same world,
+ * and mountains never cut the start point off from most of the land.
+ */
+export function generateTerrain(columns: number, rows: number, seed: number): Terrain[] {
+  const water = generateWorld(columns, rows, seed);
+  const random = seededRandom((seed ^ 0x5bd1e995) >>> 0);
+
+  const large = valueNoise(columns, rows, MOUNTAIN_SCALE, random);
+  const small = valueNoise(columns, rows, Math.max(2, MOUNTAIN_SCALE / 4), random);
+  const height = large.map((v, i) => v * 0.7 + small[i] * 0.3);
+  const forest = valueNoise(columns, rows, FOREST_SCALE, random);
+
+  const land = height.filter((_, i) => !water[i] && !nearSpawn(i, columns, rows));
+  const landForest = forest.filter((_, i) => !water[i]);
+  const forestLine = cutoff(landForest, 1 - FOREST_SHARE);
+
+  // Fewer mountains when a range would wall off the start point
+  let level = MOUNTAIN_LEVEL;
+  let mountain: boolean[] = [];
+  let mountainLine = Infinity;
+  for (let tries = 0; tries < 8; tries++) {
+    mountainLine = cutoff(land, 1 - level);
+    mountain = height.map((h, i) => !water[i] && !nearSpawn(i, columns, rows) && h >= mountainLine);
+    const blocked = water.map((w, i) => w || mountain[i]);
+    if (reachableLandShare(blocked, columns, rows) >= 0.6) break;
+    level *= 0.7;
+  }
+  const peakLine = cutoff(
+    height.filter((_, i) => mountain[i]),
+    1 - MOUNTAIN_PEAK_SHARE
+  );
+  const footLine = cutoff(land, 1 - level * 2.5);
+
+  return height.map((h, i) => {
+    if (water[i]) return "water";
+    if (mountain[i]) return h >= peakLine ? "peak" : "mountain";
+    const roll = random();
+    if (nearSpawn(i, columns, rows, 1)) return "grass";
+    if (h >= footLine && roll < STONE_FOOTHILL_CHANCE) return "stone";
+    if (roll < STONE_CHANCE) return "stone";
+    const treeRoll = random();
+    if (forest[i] >= forestLine && treeRoll < FOREST_DENSITY) return "tree";
+    if (treeRoll < TREE_CHANCE) return "tree";
+    return "grass";
+  });
 }

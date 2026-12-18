@@ -1,0 +1,108 @@
+"""Draws the 16x16 pixel textures for trees, stones and mountains (saved at 64x64)."""
+import random
+from PIL import Image
+
+OUT = "public/images"
+GRASS = [(91, 160, 64), (106, 176, 74), (80, 145, 56), (118, 186, 84)]
+
+
+def grass_bg(rnd):
+    im = Image.new("RGB", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), rnd.choice(GRASS))
+    return im
+
+
+def save(im, name):
+    im.resize((64, 64), Image.NEAREST).save(f"{OUT}/{name}.webp", lossless=True)
+
+
+def tree():
+    rnd = random.Random(7)
+    im = grass_bg(rnd)
+    # shadow
+    for y in range(16):
+        for x in range(16):
+            if (x - 9) ** 2 + (y - 10) ** 2 <= 36:
+                r, g, b = im.getpixel((x, y))
+                im.putpixel((x, y), (int(r * 0.6), int(g * 0.6), int(b * 0.6)))
+    # trunk
+    for y in range(10, 15):
+        for x in (7, 8):
+            im.putpixel((x, y), (110, 72, 40) if x == 7 else (88, 56, 30))
+    # canopy
+    leaves = [(34, 110, 40), (46, 130, 48), (28, 92, 34), (60, 150, 58)]
+    for y in range(16):
+        for x in range(16):
+            d = (x - 7.5) ** 2 + (y - 6.5) ** 2
+            if d <= 30 or (d <= 34 and rnd.random() < 0.5):
+                c = rnd.choice(leaves)
+                if x + y < 11 and rnd.random() < 0.5:
+                    c = (84, 170, 70)  # light from the top left
+                if x + y > 18 and rnd.random() < 0.5:
+                    c = (22, 74, 28)
+                im.putpixel((x, y), c)
+    save(im, "tree")
+
+
+def stone():
+    rnd = random.Random(11)
+    im = grass_bg(rnd)
+    greys = [(128, 128, 128), (140, 140, 140), (116, 116, 116), (150, 150, 150)]
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) / 6.2) ** 2 + ((y - 8.5) / 5.2) ** 2
+            if d <= 1:
+                c = rnd.choice(greys)
+                if y < 6 or (x < 5 and y < 9):
+                    c = (172, 172, 172)
+                if d > 0.75 and (y > 10 or x > 11):
+                    c = (90, 90, 90)
+                im.putpixel((x, y), c)
+            elif d <= 1.25 and y > 9:
+                r, g, b = im.getpixel((x, y))
+                im.putpixel((x, y), (int(r * 0.6), int(g * 0.6), int(b * 0.6)))
+    # cracks
+    for x, y in [(6, 8), (7, 9), (8, 9), (9, 10), (10, 7), (11, 7)]:
+        im.putpixel((x, y), (84, 84, 84))
+    save(im, "stone")
+
+
+def rock_tile(rnd, snow):
+    im = Image.new("RGB", (16, 16))
+    base = [(118, 110, 102), (126, 118, 110), (108, 101, 94)]
+    # 4x4 patches so it reads as solid rock, not gravel
+    for py in range(4):
+        for px in range(4):
+            c = rnd.choice(base)
+            for y in range(py * 4, py * 4 + 4):
+                for x in range(px * 4, px * 4 + 4):
+                    im.putpixel((x, y), c)
+    # ledges: a light top edge over a dark line
+    for y0, x0, x1 in [(3, 1, 9), (8, 6, 15), (12, 0, 7)]:
+        for x in range(x0, x1):
+            im.putpixel((x, y0), (150, 142, 132))
+            im.putpixel((x, y0 + 1), (84, 78, 72))
+    if snow:
+        # snow over the whole tile, with a few rocks showing through, so peaks join into one cap
+        for y in range(16):
+            for x in range(16):
+                c = (236, 240, 245)
+                if (x * 3 + y * 5) % 11 == 0:
+                    c = (212, 220, 228)
+                if (x * 7 + y * 13) % 29 == 0:
+                    c = (126, 118, 110)
+                im.putpixel((x, y), c)
+    return im
+
+
+def mountain():
+    save(rock_tile(random.Random(23), False), "mountain")
+    save(rock_tile(random.Random(29), True), "mountain-peak")
+
+
+if __name__ == "__main__":
+    tree()
+    stone()
+    mountain()

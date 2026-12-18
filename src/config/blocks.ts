@@ -3,3 +3,7 @@ export const DIRT_BLOCK = "images/dirt.webp";
 export const GRASS_BLOCK = "images/grass.webp";
 export const BUSH_BLOCK = "images/bush.webp";
 export const WATER_BLOCK = "images/water.webp";
+export const TREE_BLOCK = "images/tree.webp";
+export const STONE_BLOCK = "images/stone.webp";
+export const MOUNTAIN_BLOCK = "images/mountain.webp";
+export const MOUNTAIN_PEAK_BLOCK = "images/mountain-peak.webp";

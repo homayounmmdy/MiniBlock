@@ -14,6 +14,8 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
     <div class="slot sheep" data-sheep-count="0"><span class="sheep-count">0</span></div>
     <div class="slot chicken" data-chicken-count="0"><span class="chicken-count">0</span></div>
     <div class="slot cow" data-cow-count="0"><span class="cow-count">0</span></div>
+    <div class="slot wood" data-wood-count="0"><span class="wood-count">0</span></div>
+    <div class="slot stone" data-stone-count="0"><span class="stone-count">0</span></div>
   </div>
   <div class="dpad" aria-label="Move">
     <button class="dpad-btn up" data-dir="up" aria-label="Up">▲</button>

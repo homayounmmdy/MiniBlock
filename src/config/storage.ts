@@ -2,5 +2,9 @@ export const BUSHES = "bushes";
 export const SHEEP = "sheep";
 export const CHICKEN = "chicken";
 export const COW = "cow";
+export const WOOD = "wood";
+export const STONE = "stone";
 export const TIME = 'time';
 export const WORLD_SEED = "worldSeed";
+// Trees and stones the player has already taken, so they stay gone
+export const CLEARED_CELLS = "clearedCells";
