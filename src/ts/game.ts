@@ -22,7 +22,7 @@ import {
 } from "../config/zombies.ts";
 import { Zombie } from "./characters/zombie.ts";
 import { Animal } from "./characters/animal.ts";
-import { Direction, User } from "./characters/user.ts";
+import { User } from "./characters/user.ts";
 import { SoundController } from "./Controller/soundController.ts";
 import { playSound } from "./features/sounds.ts";
 import { CellClick, Grid, Placeable } from "./land/grid.ts";
@@ -31,6 +31,7 @@ import { Inventory } from "./survival/inventory.ts";
 import { Stats } from "./survival/stats.ts";
 import { CraftingPanel } from "./ui/crafting.ts";
 import { DeathScreen } from "./ui/death.ts";
+import { Menu } from "./ui/menu.ts";
 import { Hotbar } from "./ui/hotbar.ts";
 import { Hud } from "./ui/hud.ts";
 import { Camera } from "./world/camera.ts";
@@ -54,6 +55,11 @@ export class Game {
   private hotbar: Hotbar;
   /** A campfire or wall the player picked to build, if any. */
   selected: ItemId | null = null;
+  /** True while a menu is open: time stands still. */
+  paused = false;
+  private menu: Menu | null = null;
+  private crafting: CraftingPanel | null = null;
+  private aimed: HTMLElement | null = null;
 
   constructor() {
     this.world = document.getElementById("world") as HTMLElement;
@@ -64,10 +70,11 @@ export class Game {
     this.camera = new Camera(this.world, WORLD_COLUMNS, WORLD_ROWS);
     this.user = new User(
       userElement,
-      (column, row) => this.alive && this.grid.isWalkable(column, row) && !this.zombieAt(column, row),
+      (column, row) => this.active && this.grid.isWalkable(column, row) && !this.zombieAt(column, row),
       (x, y) => {
         this.camera.follow(x, y);
         this.updateNight();
+        this.updateAim();
       }
     );
     this.hud = new Hud(document.getElementById("hud") as HTMLElement);
@@ -77,12 +84,28 @@ export class Game {
       document.getElementById("hotbar") as HTMLElement,
       this.inventory,
       (id) => this.use(id),
-      () => this.selected
+      () => this.selected,
+      () => !this.active
     );
     const craftButton = document.getElementById("craftToggle");
     const craftPanel = document.getElementById("craftPanel");
     if (craftButton && craftPanel) {
-      new CraftingPanel(craftButton, craftPanel, this.inventory, (recipe) => this.craft(recipe));
+      this.crafting = new CraftingPanel(
+        craftButton,
+        craftPanel,
+        this.inventory,
+        (recipe) => this.craft(recipe),
+        () => !this.active
+      );
+    }
+    const menu = document.getElementById("menu");
+    if (menu) {
+      this.menu = new Menu(
+        menu,
+        () => this.resume(),
+        () => SoundController.toggle(),
+        () => !SoundController.isSoundMuted()
+      );
     }
     this.stats.onChange(() => this.hud.showStats(this.stats));
     this.grid.onCellClick = (click) => this.interact(click);
@@ -103,7 +126,7 @@ export class Game {
     this.hud.showClock(this.clock);
     this.hud.showStats(this.stats);
     this.updateNight();
-    this.hud.toast("Survive! Eat, drink and stay alive.");
+    this.pause("title");
     setInterval(() => this.tick(), 1000);
     setInterval(() => this.moveZombies(Date.now()), ZOMBIE_MOVE);
   }
@@ -112,9 +135,49 @@ export class Game {
     return !this.stats.isDead;
   }
 
+  /** Alive, and no menu open. */
+  get active(): boolean {
+    return this.alive && !this.paused;
+  }
+
+  pause(screen: "title" | "pause" = "pause"): void {
+    this.paused = true;
+    this.crafting?.close();
+    this.menu?.show(screen);
+  }
+
+  resume(): void {
+    this.paused = false;
+    this.menu?.close();
+    if (this.clock.minutes < 7 * 60 + 10) this.hud.toast("Survive! Eat, drink and stay alive.");
+  }
+
+  /** Eats the food that helps most right now (the E key). */
+  eatBest(): void {
+    const order: ItemId[] = ["cooked_meat", "raw_meat", "berries"];
+    const food = order.find((id) => this.has(id));
+    if (food) this.use(food);
+    else this.hud.toast("You have no food.");
+  }
+
+  /** Outlines the cell under the mouse; red when it is out of reach. */
+  aim(cell: HTMLElement | null): void {
+    this.aimed?.classList.remove("aim", "far");
+    this.aimed = cell;
+    this.updateAim();
+  }
+
+  private updateAim(): void {
+    const cell = this.aimed;
+    if (!cell) return;
+    const index = parseInt(cell.dataset.index || "", 10);
+    cell.classList.add("aim");
+    cell.classList.toggle("far", !this.inReach(index % this.grid.columns, Math.floor(index / this.grid.columns)));
+  }
+
   /** One real second of the game. */
   tick(): void {
-    if (!this.alive) return;
+    if (!this.active) return;
     this.clock.tick();
     this.stats.advance(MINUTES_PER_SECOND);
     this.hud.showClock(this.clock);
@@ -174,7 +237,7 @@ export class Game {
 
   /** Zombies walk toward the player and attack when next to them. */
   moveZombies(now: number): void {
-    if (!this.alive) return;
+    if (!this.active) return;
     const player = { column: this.user.column, row: this.user.row };
     for (const zombie of this.zombies) {
       if (zombie.isDead) continue;
@@ -214,7 +277,7 @@ export class Game {
 
   /** The player hits a zombie. */
   hitZombie(zombie: Zombie): void {
-    if (!this.alive || zombie.isDead) return;
+    if (!this.active || zombie.isDead) return;
     if (!this.inReach(zombie.column, zombie.row)) {
       this.hud.toast("Too far. Let it come to you.");
       return;
@@ -288,7 +351,7 @@ export class Game {
 
   /** The player clicked a cell of the world. */
   interact({ column, row, type }: CellClick): void {
-    if (!this.alive) return;
+    if (!this.active) return;
     if (!this.inReach(column, row)) {
       this.hud.toast("Too far. Walk closer.");
       return;
@@ -371,7 +434,7 @@ export class Game {
 
   /** The player tapped an item in the hotbar. */
   use(id: ItemId): void {
-    if (!this.alive) return;
+    if (!this.active) return;
     const config = item(id);
     if (config.food) {
       if (this.stats.isFull && !config.food.health) {
@@ -393,7 +456,7 @@ export class Game {
   }
 
   craft(recipe: Recipe): void {
-    if (!this.alive) return;
+    if (!this.active) return;
     if (this.inventory.pay(recipe.cost)) {
       this.inventory.add(recipe.makes, recipe.amount);
       playSound("hit");
@@ -402,7 +465,7 @@ export class Game {
   }
 
   private catchAnimal(animal: Animal): void {
-    if (!this.alive || animal.isDestroyed()) return;
+    if (!this.active || animal.isDestroyed()) return;
     const { column, row } = animal.position;
     if (!this.inReach(column, row)) {
       this.hud.toast("Too far. Walk closer.");
@@ -436,30 +499,39 @@ export class Game {
     }
   }
 
-  private setupControls(): void {
+  setupControls(): void {
     window.addEventListener("keydown", (event: KeyboardEvent) => {
-      if (event.key === "Escape" && this.selected) this.select(null);
+      const key = event.key.toLowerCase();
+      if (this.menu?.isOpen) {
+        if ((key === "escape" || key === "p") && this.menu.current === "pause") this.resume();
+        return;
+      }
+      if (!this.alive) return;
+      if (key === "escape" && !event.defaultPrevented) {
+        if (this.selected) this.select(null);
+        else this.pause();
+        return;
+      }
+      if (key === "p") return this.pause();
+      if (key === "m") return SoundController.toggle();
+      if (key === "e") return this.eatBest();
       this.user.handleKey(event);
     });
 
-    // Keep the player in the middle when the screen size changes
+    // Keep the player in the middle when the window size changes
     window.addEventListener("resize", () => this.user.updatePosition());
 
-    // On-screen arrows for touch screens: tap to step, hold to keep walking
-    document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach((button) => {
-      const direction = button.dataset.dir as Direction;
-      let timer: number | undefined;
-      const stop = () => {
-        if (timer) clearInterval(timer);
-        timer = undefined;
-      };
-      button.addEventListener("pointerdown", (event) => {
-        event.preventDefault();
-        this.user.step(direction);
-        stop();
-        timer = window.setInterval(() => this.user.step(direction), 160);
-      });
-      ["pointerup", "pointerleave", "pointercancel"].forEach((name) => button.addEventListener(name, stop));
+    // Show which cell the mouse points at, and whether it is in reach
+    const gridContainer = document.getElementById("gridContainer");
+    gridContainer?.addEventListener("mouseover", (event) => {
+      const target = event.target as HTMLElement;
+      this.aim(target.classList.contains("grid-cell") ? target : null);
+    });
+    gridContainer?.addEventListener("mouseleave", () => this.aim(null));
+
+    // Pause when the player switches to another tab
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && this.active) this.pause();
     });
   }
 }

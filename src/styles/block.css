@@ -79,43 +79,16 @@
   background-image: url("/images/cow.webp");
 }
 
-/* On-screen arrows, only on touch screens */
-.dpad {
-  display: none;
-  position: fixed;
-  right: 16px;
-  bottom: 120px;
-  z-index: 100;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(3, 52px);
-  gap: 4px;
-  user-select: none;
-  touch-action: none;
+/* The cell under the mouse: white when in reach, red when too far */
+.grid-cell.aim {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: -2px;
 }
 
-@media (pointer: coarse) {
-  .dpad {
-    display: grid;
-  }
+.grid-cell.aim.far {
+  outline-color: rgba(255, 70, 70, 0.85);
+  cursor: not-allowed;
 }
-
-.dpad-btn {
-  border: 3px solid #5a5a5a;
-  border-radius: 10px;
-  background: rgba(198, 198, 198, 0.85);
-  font-size: 20px;
-  color: #333;
-  touch-action: none;
-}
-
-.dpad-btn:active {
-  background: #a8a8a8;
-}
-
-.dpad .up { grid-column: 2; grid-row: 1; }
-.dpad .left { grid-column: 1; grid-row: 2; }
-.dpad .right { grid-column: 3; grid-row: 2; }
-.dpad .down { grid-column: 2; grid-row: 3; }
 
 .grid-cell.campfire {
   animation: flicker 0.6s steps(2) infinite alternate;

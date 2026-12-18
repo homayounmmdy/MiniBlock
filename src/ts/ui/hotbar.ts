@@ -12,7 +12,8 @@ export class Hotbar {
     root: HTMLElement,
     inventory: Inventory,
     onUse: (id: ItemId) => void,
-    selected: () => ItemId | null = () => null
+    selected: () => ItemId | null = () => null,
+    private blocked: () => boolean = () => false
   ) {
     this.root = root;
     this.inventory = inventory;
@@ -24,6 +25,7 @@ export class Hotbar {
       if (slot) this.onUse(slot.dataset.item as ItemId);
     });
     window.addEventListener("keydown", (event) => {
+      if (this.blocked()) return;
       const n = parseInt(event.key, 10);
       if (n >= 1 && n <= 9) {
         const items = this.inventory.items();

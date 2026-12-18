@@ -1,0 +1,16 @@
+name: ✨ Feature idea
+description: Suggest something new for MiniBlock
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like to see in the game, and why would it make it more fun?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: How should it work? Recipes, numbers, controls, pictures, anything that helps.

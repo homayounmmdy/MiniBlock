@@ -8,14 +8,27 @@ export class CraftingPanel {
   private inventory: Inventory;
   private onCraft: (recipe: Recipe) => void;
 
-  constructor(button: HTMLElement, panel: HTMLElement, inventory: Inventory, onCraft: (recipe: Recipe) => void) {
+  private blocked: () => boolean;
+
+  constructor(
+    button: HTMLElement,
+    panel: HTMLElement,
+    inventory: Inventory,
+    onCraft: (recipe: Recipe) => void,
+    blocked: () => boolean = () => false
+  ) {
     this.panel = panel;
+    this.blocked = blocked;
     this.inventory = inventory;
     this.onCraft = onCraft;
-    button.addEventListener("click", () => this.toggle());
+    button.addEventListener("click", () => !this.blocked() && this.toggle());
     window.addEventListener("keydown", (event) => {
+      if (this.blocked()) return;
       if (event.key === "c" || event.key === "C") this.toggle();
-      if (event.key === "Escape") this.close();
+      if (event.key === "Escape" && this.isOpen) {
+        event.preventDefault();
+        this.close();
+      }
     });
     this.panel.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;

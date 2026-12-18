@@ -1,17 +1,37 @@
 {
   "name": "miniblock",
-  "description": "MiniBlock 2D is a lightweight, 2D game. The goal of this project is to improve JavaScript skills while offering a fun, interactive experience for players. Whether you’re a gamer exploring blocky worlds or a developer honing your skills, MiniBlock 2D has something for you!",
+  "description": "A 2D survival game in the browser: gather, craft, build and survive zombie nights. Made for desktop.",
+  "keywords": [
+    "game",
+    "survival",
+    "2d",
+    "pixel-art",
+    "browser-game",
+    "typescript",
+    "vite"
+  ],
+  "homepage": "https://mini-block.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/homayounmmdy/MiniBlock.git"
+  },
+  "bugs": {
+    "url": "https://github.com/homayounmmdy/MiniBlock/issues"
+  },
+  "author": "Homayoun Mohammadi (https://github.com/homayounmmdy)",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "typecheck": "tsc --noEmit",
     "test": "vitest --run",
     "test:ui": "vitest --ui",
     "coverage": "vitest run --coverage",
     "preview": "vite preview",
-    "prepare": "husky"
+    "prepare": "husky",
+    "textures": "python3 scripts/make_textures.py"
   },
   "devDependencies": {
     "@vitest/ui": "^3.0.7",
@@ -25,5 +45,8 @@
     "jsdom": "^26.0.0",
     "resize-observer-polyfill": "^1.5.1",
     "vitest": "^3.0.7"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
