@@ -220,5 +220,93 @@ def items():
         "................",
     ], {"d": (20, 50, 120, 255), "b": (60, 140, 230, 255), "w": (200, 230, 255, 255)})
 
+    wood_pal = {"h": (110, 72, 40, 255), "H": (150, 104, 60, 255), "s": (150, 150, 158, 255),
+                "S": (200, 200, 210, 255), "d": (70, 70, 80, 255)}
+    icon("axe", [
+        "................",
+        "......ddd.......",
+        ".....dSSSd......",
+        "....dSssssd.....",
+        "....dSsssHHd....",
+        "....dSsssHhd....",
+        ".....dddHhd.....",
+        "........Hhd.....",
+        ".......Hhd......",
+        "......Hhd.......",
+        ".....Hhd........",
+        "....Hhd.........",
+        "...Hhd..........",
+        "..Hhd...........",
+        "..dd............",
+        "................",
+    ], wood_pal)
+    icon("pickaxe", [
+        "................",
+        "....ddddddd.....",
+        "...dSSSSSSSd....",
+        "..dSsdddddsSd...",
+        "..dsd..Hd.dsd...",
+        "..dd..Hhd..dd...",
+        "......Hhd.......",
+        ".....Hhd........",
+        ".....Hhd........",
+        "....Hhd.........",
+        "....Hhd.........",
+        "...Hhd..........",
+        "...Hhd..........",
+        "..Hhd...........",
+        "..dd............",
+        "................",
+    ], wood_pal)
+
+
+def campfire():
+    rnd = random.Random(31)
+    for name, flame in (("campfire", True),):
+        im = grass_bg(rnd)
+        # ring of stones
+        for x, y in [(3, 11), (4, 12), (6, 13), (8, 13), (10, 13), (12, 12), (13, 11), (3, 9), (13, 9)]:
+            im.putpixel((x, y), (130, 130, 136))
+            im.putpixel((x, y - 1), (160, 160, 166))
+        # logs
+        for i in range(4, 13):
+            im.putpixel((i, 11), (110, 72, 40))
+            im.putpixel((i, 10), (88, 56, 30) if i % 2 else (130, 86, 46))
+        # flames
+        shape = [
+            "......y.........",
+            ".....yy.y.......",
+            "....yoy.yy......",
+            "....yooyoy......",
+            "...yorrooy.y....",
+            "...yorrrooyy....",
+            "..yoorrrroooy...",
+            "..yorrrrrroy....",
+            "...yorrrrroy....",
+        ]
+        cols = {"y": (255, 220, 60), "o": (255, 150, 30), "r": (230, 60, 20)}
+        for dy, line in enumerate(shape):
+            for x, ch in enumerate(line):
+                if ch in cols:
+                    im.putpixel((x + 1, dy + 1), cols[ch])
+        save(im, name)
+
+
+def wall():
+    im = Image.new("RGB", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            row = y // 4
+            shift = 0 if row % 2 else 6
+            c = (156, 112, 64) if (x + y * 3) % 7 else (140, 98, 54)
+            if y % 4 == 3 or (x + shift) % 12 == 0:
+                c = (92, 60, 32)
+            if y % 4 == 0:
+                c = (184, 140, 88)
+            im.putpixel((x, y), c)
+    save(im, "wall")
+
 
 items()
+campfire()
+wall()

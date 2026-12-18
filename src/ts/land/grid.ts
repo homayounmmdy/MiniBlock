@@ -6,7 +6,10 @@ import {
   STONE_BLOCK,
   TREE_BLOCK,
   WATER_BLOCK,
+  CAMPFIRE_BLOCK,
+  WALL_BLOCK,
 } from "../../config/blocks.ts";
+import { PLACED_BLOCKS } from "../../config/storage.ts";
 import { GROW_GRASS_TIME } from "../../config/config.js";
 import { CellType } from "../../types/types.ts";
 import { Terrain } from "../world/worldGen.ts";
@@ -14,7 +17,9 @@ import { Bush } from "./bush.ts";
 import { loadClearedCells, saveClearedCells } from "./cleared.ts";
 
 // Cells a character cannot step on
-const BLOCKING: CellType[] = ["water", "tree", "stone", "mountain"];
+const BLOCKING: CellType[] = ["water", "tree", "stone", "mountain", "campfire", "wall"];
+
+export type Placeable = "campfire" | "wall";
 
 const IMAGES: Record<string, string> = {
   grass: GRASS_BLOCK,
@@ -24,6 +29,8 @@ const IMAGES: Record<string, string> = {
   stone: STONE_BLOCK,
   mountain: MOUNTAIN_BLOCK,
   peak: MOUNTAIN_PEAK_BLOCK,
+  campfire: CAMPFIRE_BLOCK,
+  wall: WALL_BLOCK,
 };
 
 export type CellClick = { index: number; column: number; row: number; type: CellType };
@@ -34,6 +41,7 @@ export class Grid {
   private cells: HTMLElement[];
   private bush: Bush;
   private cleared: Set<number> = new Set();
+  private placed = new Map<number, Placeable>();
   readonly columns: number;
   readonly rows: number;
   /** Called when the player clicks a cell; the game decides what happens. */
@@ -66,6 +74,14 @@ export class Grid {
       this.cells.push(cell);
     }
     this.container.appendChild(fragment);
+
+    // Campfires and walls the player built
+    this.placed = loadPlaced();
+    for (const [index, type] of this.placed) {
+      const cell = this.cells[index];
+      if (cell && cell.dataset.type === "grass") this.paint(cell, type);
+      else this.placed.delete(index);
+    }
 
     this.container.style.width = `${this.columns * this.blockSize}px`;
     this.container.style.height = `${this.rows * this.blockSize}px`;
@@ -153,6 +169,27 @@ export class Grid {
     saveClearedCells(this.cleared);
   }
 
+  /** Builds a campfire or wall on a cell. */
+  place(column: number, row: number, type: Placeable): void {
+    this.setType(column, row, type);
+    this.placed.set(row * this.columns + column, type);
+    savePlaced(this.placed);
+  }
+
+  /** Takes a built campfire or wall away. */
+  unplace(column: number, row: number): void {
+    this.setType(column, row, "grass");
+    this.placed.delete(row * this.columns + column);
+    savePlaced(this.placed);
+  }
+
+  /** Every campfire in the world, as cells. */
+  campfires(): { column: number; row: number }[] {
+    return [...this.placed]
+      .filter(([, type]) => type === "campfire")
+      .map(([index]) => ({ column: index % this.columns, row: Math.floor(index / this.columns) }));
+  }
+
   /** Digs grass down to dirt, which grows back after a while. */
   dig(column: number, row: number): void {
     this.setType(column, row, "solid");
@@ -160,4 +197,21 @@ export class Grid {
       if (this.typeAt(column, row) === "solid") this.setType(column, row, "grass");
     }, GROW_GRASS_TIME);
   }
+}
+
+function loadPlaced(): Map<number, Placeable> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLACED_BLOCKS) || "{}") as Record<string, Placeable>;
+    return new Map(
+      Object.entries(saved)
+        .filter(([, type]) => type === "campfire" || type === "wall")
+        .map(([index, type]) => [Number(index), type])
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+function savePlaced(placed: Map<number, Placeable>): void {
+  localStorage.setItem(PLACED_BLOCKS, JSON.stringify(Object.fromEntries(placed)));
 }

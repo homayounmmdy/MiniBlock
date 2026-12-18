@@ -21,5 +21,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div class="sound-toggle" id="soundToggle">
     <div class="sound-icon sound-on" id="soundIcon"></div>
   </div>
+  <button class="craft-toggle" id="craftToggle" aria-label="Crafting (C)" title="Crafting (C)"></button>
+  <div class="craft-panel" id="craftPanel"></div>
   <div class="death" id="death"></div>
 `;

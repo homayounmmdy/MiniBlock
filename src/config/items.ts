@@ -1,6 +1,16 @@
-export type ItemId = "wood" | "stone" | "berries" | "raw_meat" | "cooked_meat";
+export type ItemId =
+  | "wood"
+  | "stone"
+  | "berries"
+  | "raw_meat"
+  | "cooked_meat"
+  | "axe"
+  | "pickaxe"
+  | "campfire"
+  | "wall";
 
-export type ItemKind = "resource" | "food";
+// resource: material; food: tap to eat; tool: works while carried; place: tap, then tap the ground
+export type ItemKind = "resource" | "food" | "tool" | "place";
 
 export type ItemConfig = {
   id: ItemId;
@@ -24,6 +34,10 @@ export const ITEMS: ItemConfig[] = [
     kind: "food",
     food: { hunger: 8, health: 2 },
   },
+  { id: "axe", name: "Axe", icon: "images/items/axe.webp", kind: "tool" },
+  { id: "pickaxe", name: "Pickaxe", icon: "images/items/pickaxe.webp", kind: "tool" },
+  { id: "campfire", name: "Campfire", icon: "images/campfire.webp", kind: "place" },
+  { id: "wall", name: "Wooden wall", icon: "images/wall.webp", kind: "place" },
 ];
 
 export const item = (id: ItemId): ItemConfig => ITEMS.find((i) => i.id === id)!;

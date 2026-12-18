@@ -6,11 +6,18 @@ export class Hotbar {
   private root: HTMLElement;
   private inventory: Inventory;
   private onUse: (id: ItemId) => void;
+  private selected: () => ItemId | null;
 
-  constructor(root: HTMLElement, inventory: Inventory, onUse: (id: ItemId) => void) {
+  constructor(
+    root: HTMLElement,
+    inventory: Inventory,
+    onUse: (id: ItemId) => void,
+    selected: () => ItemId | null = () => null
+  ) {
     this.root = root;
     this.inventory = inventory;
     this.onUse = onUse;
+    this.selected = selected;
     inventory.onChange(() => this.render());
     this.root.addEventListener("click", (event) => {
       const slot = (event.target as HTMLElement).closest<HTMLElement>("[data-item]");
@@ -33,8 +40,14 @@ export class Hotbar {
       ? items
           .map(({ id, count }, i) => {
             const config = item(id);
-            const hint = config.kind === "food" ? `Eat ${config.name}` : config.name;
-            return `<button class="slot ${config.kind}" data-item="${id}" title="${hint} (${i + 1})"
+            const hint =
+              config.kind === "food"
+                ? `Eat ${config.name}`
+                : config.kind === "place"
+                  ? `Build a ${config.name.toLowerCase()}`
+                  : config.name;
+            const selected = this.selected() === id ? " selected" : "";
+            return `<button class="slot ${config.kind}${selected}" data-item="${id}" title="${hint} (${i + 1})"
               style="background-image:url(${config.icon})"><span class="count">${count}</span></button>`;
           })
           .join("")

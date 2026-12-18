@@ -11,3 +11,5 @@ export const CLEARED_CELLS = "clearedCells";
 export const INVENTORY = "inventory";
 export const STATS = "stats";
 export const BEST_DAYS = "bestDays";
+// Campfires and walls the player built
+export const PLACED_BLOCKS = "placedBlocks";

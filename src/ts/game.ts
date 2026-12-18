@@ -2,6 +2,7 @@ import { BLOCK_SIZE } from "../config/blocks.ts";
 import { ADD_BUSH_SHEEP } from "../config/config.ts";
 import { ANIMALS, AnimalConfig } from "../config/animals.ts";
 import { ItemId, item } from "../config/items.ts";
+import { Recipe } from "../config/recipes.ts";
 import { BEST_DAYS, WORLD_SEED } from "../config/storage.ts";
 import { MINUTES_PER_SECOND, REACH } from "../config/survival.ts";
 import { WORLD_COLUMNS, WORLD_ROWS } from "../config/world.ts";
@@ -9,10 +10,11 @@ import { Animal } from "./characters/animal.ts";
 import { Direction, User } from "./characters/user.ts";
 import { SoundController } from "./Controller/soundController.ts";
 import { playSound } from "./features/sounds.ts";
-import { CellClick, Grid } from "./land/grid.ts";
+import { CellClick, Grid, Placeable } from "./land/grid.ts";
 import { GameClock } from "./survival/clock.ts";
 import { Inventory } from "./survival/inventory.ts";
 import { Stats } from "./survival/stats.ts";
+import { CraftingPanel } from "./ui/crafting.ts";
 import { DeathScreen } from "./ui/death.ts";
 import { Hotbar } from "./ui/hotbar.ts";
 import { Hud } from "./ui/hud.ts";
@@ -32,6 +34,9 @@ export class Game {
   private death: DeathScreen;
   private night: HTMLElement | null;
   private lastCause = "";
+  private hotbar: Hotbar;
+  /** A campfire or wall the player picked to build, if any. */
+  selected: ItemId | null = null;
 
   constructor() {
     this.world = document.getElementById("world") as HTMLElement;
@@ -51,7 +56,17 @@ export class Game {
     this.hud = new Hud(document.getElementById("hud") as HTMLElement);
     this.death = new DeathScreen(document.getElementById("death") as HTMLElement, () => this.respawn());
     this.night = document.getElementById("night");
-    new Hotbar(document.getElementById("hotbar") as HTMLElement, this.inventory, (id) => this.use(id));
+    this.hotbar = new Hotbar(
+      document.getElementById("hotbar") as HTMLElement,
+      this.inventory,
+      (id) => this.use(id),
+      () => this.selected
+    );
+    const craftButton = document.getElementById("craftToggle");
+    const craftPanel = document.getElementById("craftPanel");
+    if (craftButton && craftPanel) {
+      new CraftingPanel(craftButton, craftPanel, this.inventory, (recipe) => this.craft(recipe));
+    }
     this.stats.onChange(() => this.hud.showStats(this.stats));
     this.grid.onCellClick = (click) => this.interact(click);
   }
@@ -105,20 +120,39 @@ export class Game {
     this.user.placeAt(Math.floor(WORLD_COLUMNS / 2), Math.floor(WORLD_ROWS / 2));
   }
 
-  /** Darkens the screen at night, with a little light around the player. */
+  /** Darkens the screen at night, with light around the player and every campfire. */
   private updateNight(): void {
     if (!this.night) return;
-    const p = this.camera.toScreen(
-      this.user.column * BLOCK_SIZE + BLOCK_SIZE / 2,
-      this.user.row * BLOCK_SIZE + BLOCK_SIZE / 2
-    );
-    this.night.style.setProperty("--px", `${p.x}px`);
-    this.night.style.setProperty("--py", `${p.y}px`);
-    this.night.style.opacity = String(this.clock.darkness);
+    const darkness = this.clock.darkness;
+    this.night.style.opacity = String(darkness);
+    if (darkness === 0) return;
+    const half = BLOCK_SIZE / 2;
+    const lights = [{ column: this.user.column, row: this.user.row, radius: 240 }]
+      .concat(this.grid.campfires().map((c) => ({ ...c, radius: 300 })))
+      .map((l) => ({ ...this.camera.toScreen(l.column * BLOCK_SIZE + half, l.row * BLOCK_SIZE + half), radius: l.radius }))
+      .filter((l) => l.x > -l.radius && l.y > -l.radius && l.x < window.innerWidth + l.radius && l.y < window.innerHeight + l.radius);
+    const mask = lights
+      .map(
+        (l) =>
+          `radial-gradient(circle at ${l.x}px ${l.y}px, transparent 0, rgba(0,0,0,0.5) ${l.radius * 0.45}px, #000 ${l.radius}px)`
+      )
+      .join(", ");
+    this.night.style.setProperty("mask-image", mask);
+    this.night.style.setProperty("-webkit-mask-image", mask);
   }
 
   private inReach(column: number, row: number): boolean {
     return Math.max(Math.abs(column - this.user.column), Math.abs(row - this.user.row)) <= REACH;
+  }
+
+  /** True when a character stands on the cell. */
+  private occupied(column: number, row: number): boolean {
+    if (this.user.column === column && this.user.row === row) return true;
+    return this.animals.some((a) => !a.isDestroyed() && a.position.column === column && a.position.row === row);
+  }
+
+  private has(id: ItemId): boolean {
+    return this.inventory.count(id) > 0;
   }
 
   /** The player clicked a cell of the world. */
@@ -128,6 +162,23 @@ export class Game {
       this.hud.toast("Too far. Walk closer.");
       return;
     }
+
+    // Building a campfire or wall
+    if (this.selected) {
+      if ((type === "grass" || type === "solid" || type === "bush") && !this.occupied(column, row)) {
+        const placing = this.selected as Placeable;
+        if (this.inventory.remove(placing)) {
+          this.grid.place(column, row, placing);
+          playSound("hit");
+          if (placing === "campfire") this.updateNight();
+        }
+        if (!this.has(placing)) this.select(null);
+      } else {
+        this.hud.toast("Build on open ground.");
+      }
+      return;
+    }
+
     switch (type) {
       case "water":
         this.stats.drink();
@@ -141,22 +192,50 @@ export class Game {
         break;
       case "tree":
         this.grid.clear(column, row);
-        this.inventory.add("wood");
+        this.inventory.add("wood", this.has("axe") ? 2 : 1);
         playSound("bushRemove");
         break;
       case "stone":
         this.grid.clear(column, row);
-        this.inventory.add("stone");
+        this.inventory.add("stone", this.has("pickaxe") ? 2 : 1);
         playSound("hit");
         break;
       case "mountain":
-        this.hud.toast("Solid rock. You can't break it.");
+        if (this.has("pickaxe")) {
+          this.grid.clear(column, row);
+          this.inventory.add("stone");
+          playSound("hit");
+        } else {
+          this.hud.toast("Solid rock. Craft a pickaxe to mine it.");
+        }
+        break;
+      case "campfire":
+        if (this.inventory.remove("raw_meat")) {
+          this.inventory.add("cooked_meat");
+          playSound("grassChange");
+          this.hud.toast("You cook some meat.");
+        } else {
+          this.hud.toast("Bring raw meat to cook it here.");
+        }
+        break;
+      case "wall":
+        this.grid.unplace(column, row);
+        this.inventory.add("wall");
+        playSound("bushRemove");
         break;
       case "grass":
         this.grid.dig(column, row);
         playSound("grassChange");
         break;
     }
+  }
+
+  /** Picks a campfire or wall to build, or puts it away. */
+  select(id: ItemId | null): void {
+    this.selected = id;
+    document.body.classList.toggle("placing", id !== null);
+    this.hotbar.render();
+    if (id) this.hud.toast(`Tap open ground near you to build the ${item(id).name.toLowerCase()}.`);
   }
 
   /** The player tapped an item in the hotbar. */
@@ -175,7 +254,20 @@ export class Game {
       }
       return;
     }
+    if (config.kind === "place") {
+      this.select(this.selected === id ? null : id);
+      return;
+    }
     this.hud.toast(config.name);
+  }
+
+  craft(recipe: Recipe): void {
+    if (!this.alive) return;
+    if (this.inventory.pay(recipe.cost)) {
+      this.inventory.add(recipe.makes, recipe.amount);
+      playSound("hit");
+      this.hud.toast(`You made ${recipe.amount > 1 ? recipe.amount + " " : "a "}${item(recipe.makes).name.toLowerCase()}${recipe.amount > 1 ? "s" : ""}.`);
+    }
   }
 
   private catchAnimal(animal: Animal): void {
@@ -214,7 +306,10 @@ export class Game {
   }
 
   private setupControls(): void {
-    window.addEventListener("keydown", (event: KeyboardEvent) => this.user.handleKey(event));
+    window.addEventListener("keydown", (event: KeyboardEvent) => {
+      if (event.key === "Escape" && this.selected) this.select(null);
+      this.user.handleKey(event);
+    });
 
     // Keep the player in the middle when the screen size changes
     window.addEventListener("resize", () => this.user.updatePosition());

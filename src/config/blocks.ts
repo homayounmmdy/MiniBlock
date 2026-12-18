@@ -7,3 +7,5 @@ export const TREE_BLOCK = "images/tree.webp";
 export const STONE_BLOCK = "images/stone.webp";
 export const MOUNTAIN_BLOCK = "images/mountain.webp";
 export const MOUNTAIN_PEAK_BLOCK = "images/mountain-peak.webp";
+export const CAMPFIRE_BLOCK = "images/campfire.webp";
+export const WALL_BLOCK = "images/wall.webp";

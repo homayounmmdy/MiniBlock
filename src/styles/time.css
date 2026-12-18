@@ -84,7 +84,7 @@
   transform: none;
 }
 
-/* Night: dark everywhere except a small light around the player */
+/* Night: dark everywhere except light around the player and campfires (set from the game) */
 .night {
   position: fixed;
   inset: 0;
@@ -92,12 +92,9 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 1s linear;
-  background: radial-gradient(
-    circle at var(--px, 50%) var(--py, 50%),
-    rgba(8, 12, 40, 0.1) 0,
-    rgba(8, 12, 40, 0.45) 110px,
-    rgba(8, 12, 40, 0.82) 260px
-  );
+  background: rgba(8, 12, 40, 0.84);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 /* Death screen */
