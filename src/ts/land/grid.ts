@@ -9,13 +9,24 @@ import {
 } from "../../config/blocks.ts";
 import { GROW_GRASS_TIME } from "../../config/config.js";
 import { CellType } from "../../types/types.ts";
-import { playSound } from "../features/sounds.ts";
 import { Terrain } from "../world/worldGen.ts";
 import { Bush } from "./bush.ts";
-import { Resources, loadClearedCells, saveClearedCells } from "./resources.ts";
+import { loadClearedCells, saveClearedCells } from "./cleared.ts";
 
 // Cells a character cannot step on
 const BLOCKING: CellType[] = ["water", "tree", "stone", "mountain"];
+
+const IMAGES: Record<string, string> = {
+  grass: GRASS_BLOCK,
+  solid: DIRT_BLOCK,
+  water: WATER_BLOCK,
+  tree: TREE_BLOCK,
+  stone: STONE_BLOCK,
+  mountain: MOUNTAIN_BLOCK,
+  peak: MOUNTAIN_PEAK_BLOCK,
+};
+
+export type CellClick = { index: number; column: number; row: number; type: CellType };
 
 export class Grid {
   private container: HTMLElement;
@@ -23,9 +34,10 @@ export class Grid {
   private cells: HTMLElement[];
   private bush: Bush;
   private cleared: Set<number> = new Set();
-  readonly resources = new Resources();
   readonly columns: number;
   readonly rows: number;
+  /** Called when the player clicks a cell; the game decides what happens. */
+  onCellClick: (click: CellClick) => void = () => {};
 
   constructor(container: HTMLElement, blockSize: number, columns: number, rows: number) {
     this.container = container;
@@ -34,9 +46,6 @@ export class Grid {
     this.rows = rows;
     this.cells = [];
     this.bush = new Bush(this.cells);
-
-    this.bush.loadBushCount();
-    this.resources.load();
   }
 
   /** Builds the whole world from its terrain, one entry per cell. */
@@ -44,13 +53,13 @@ export class Grid {
     this.container.style.gridTemplateColumns = `repeat(${this.columns}, ${this.blockSize}px)`;
     this.container.style.gridTemplateRows = `repeat(${this.rows}, ${this.blockSize}px)`;
 
-    // Trees and stones the player already took stay gone
+    // Trees, stones and rock the player already took stay gone
     this.cleared = loadClearedCells();
 
     const fragment = document.createDocumentFragment();
     for (let i = 0; i < this.columns * this.rows; i++) {
       let kind = terrain[i] ?? "grass";
-      if ((kind === "tree" || kind === "stone") && this.cleared.has(i)) kind = "grass";
+      if (kind !== "water" && this.cleared.has(i)) kind = "grass";
       const cell = this.createCell(kind);
       cell.dataset.index = String(i);
       fragment.appendChild(cell);
@@ -70,16 +79,30 @@ export class Grid {
     // Use event delegation for cell clicks
     this.container.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
-      if (target.classList.contains("grid-cell")) {
-        this.handleCellClick(target);
-      }
+      if (target.classList.contains("grid-cell")) this.click(target);
     });
+  }
+
+  /** Clicks a cell, as the player would. */
+  click(cell: HTMLElement): void {
+    const index = parseInt(cell.dataset.index || "", 10);
+    if (Number.isNaN(index)) return;
+    this.onCellClick({
+      index,
+      column: index % this.columns,
+      row: Math.floor(index / this.columns),
+      type: cell.dataset.type as CellType,
+    });
+  }
+
+  cellAt(column: number, row: number): HTMLElement | undefined {
+    if (column < 0 || row < 0 || column >= this.columns || row >= this.rows) return undefined;
+    return this.cells[row * this.columns + column];
   }
 
   /** The type of the cell, or undefined outside the world. */
   typeAt(column: number, row: number): CellType | undefined {
-    if (column < 0 || row < 0 || column >= this.columns || row >= this.rows) return undefined;
-    return this.cells[row * this.columns + column]?.dataset.type as CellType | undefined;
+    return this.cellAt(column, row)?.dataset.type as CellType | undefined;
   }
 
   /** True when a character can stand on this cell: inside the world, not water, a tree, a stone or a mountain. */
@@ -105,65 +128,36 @@ export class Grid {
   private createCell(kind: Terrain): HTMLElement {
     const cell = document.createElement("div");
     cell.classList.add("grid-cell");
-    const type: CellType = kind === "peak" ? "mountain" : kind;
-    cell.dataset.type = type;
-    if (type !== "grass") cell.classList.add(type);
-    if (kind === "peak") cell.classList.add("peak");
-    const images: Record<Terrain, string> = {
-      grass: GRASS_BLOCK,
-      water: WATER_BLOCK,
-      tree: TREE_BLOCK,
-      stone: STONE_BLOCK,
-      mountain: MOUNTAIN_BLOCK,
-      peak: MOUNTAIN_PEAK_BLOCK,
-    };
-    cell.style.backgroundImage = `url(${images[kind]})`;
+    this.paint(cell, kind === "peak" ? "mountain" : kind, kind === "peak");
     return cell;
   }
 
-  private updateCellType(cell: HTMLElement, type: CellType) {
-    try {
-      cell.dataset.type = type;
-      cell.classList.remove("tree", "stone");
-      const imageUrl = type === "grass" ? GRASS_BLOCK : DIRT_BLOCK;
-      if (!imageUrl) throw new Error(`Image URL for ${type} is not defined.`);
-      cell.style.backgroundImage = `url(${imageUrl})`;
-    } catch (error) {
-      console.error("Failed to update cell type:", error);
-    }
+  private paint(cell: HTMLElement, type: CellType, peak = false): void {
+    cell.dataset.type = type;
+    cell.className = "grid-cell";
+    if (type !== "grass") cell.classList.add(type);
+    if (peak) cell.classList.add("peak");
+    cell.style.backgroundImage = `url(${IMAGES[peak ? "peak" : type] ?? GRASS_BLOCK})`;
   }
 
-  /** Takes a tree or stone away for good and gives its wood or stone to the player. */
-  private gather(cell: HTMLElement, resource: "wood" | "stone") {
-    this.updateCellType(cell, "grass");
-    const index = parseInt(cell.dataset.index || "", 10);
-    if (!Number.isNaN(index)) {
-      this.cleared.add(index);
-      saveClearedCells(this.cleared);
-    }
-    this.resources.add(resource);
+  /** Changes what stands on a cell. */
+  setType(column: number, row: number, type: CellType): void {
+    const cell = this.cellAt(column, row);
+    if (cell) this.paint(cell, type);
   }
 
-  handleCellClick(cell: HTMLElement) {
-    const cellType = cell.dataset.type as CellType;
-    if (cellType === "grass") {
-      this.updateCellType(cell, "solid");
-      playSound("grassChange");
+  /** Takes a tree, stone or rock away for good, leaving grass. */
+  clear(column: number, row: number): void {
+    this.setType(column, row, "grass");
+    this.cleared.add(row * this.columns + column);
+    saveClearedCells(this.cleared);
+  }
 
-      setTimeout(() => {
-        this.updateCellType(cell, "grass");
-      }, GROW_GRASS_TIME);
-    } else if (cellType === "bush") {
-      this.updateCellType(cell, "grass");
-      playSound("bushRemove");
-      this.bush.incrementBushCount();
-    } else if (cellType === "tree") {
-      playSound("bushRemove");
-      this.gather(cell, "wood");
-    } else if (cellType === "stone") {
-      playSound("hit");
-      this.gather(cell, "stone");
-    }
-    // Mountains and water cannot be changed
+  /** Digs grass down to dirt, which grows back after a while. */
+  dig(column: number, row: number): void {
+    this.setType(column, row, "solid");
+    setTimeout(() => {
+      if (this.typeAt(column, row) === "solid") this.setType(column, row, "grass");
+    }, GROW_GRASS_TIME);
   }
 }

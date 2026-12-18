@@ -106,3 +106,119 @@ if __name__ == "__main__":
     tree()
     stone()
     mountain()
+
+
+# ---- item icons (transparent), saved in public/images/items ----
+
+def icon(name, pixels, palette):
+    """pixels: 16 strings of 16 chars; '.' is see-through, other chars pick from palette."""
+    import os
+    os.makedirs(f"{OUT}/items", exist_ok=True)
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, line in enumerate(pixels):
+        for x, ch in enumerate(line):
+            if ch != ".":
+                im.putpixel((x, y), palette[ch])
+    im.resize((64, 64), Image.NEAREST).save(f"{OUT}/items/{name}.webp", lossless=True)
+
+
+def items():
+    icon("wood", [
+        "................",
+        "................",
+        "................",
+        "...dddddddddd...",
+        "..dbbbbbbbbbbd..",
+        ".dbbbbbbbbbbbrd.",
+        ".dbbbbbbbbbbrlrd",
+        ".dddddddddddrlrd",
+        "..dbbbbbbbbbbrd.",
+        ".dbbbbbbbbbbbrd.",
+        ".dbbbbbbbbbbrlrd",
+        ".ddddddddddddrd.",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"d": (74, 48, 24, 255), "b": (130, 86, 46, 255), "r": (190, 150, 96, 255), "l": (226, 196, 140, 255)})
+    icon("berries", [
+        "................",
+        ".......gg.......",
+        "......gGg.......",
+        ".....g..gg......",
+        "....g....g......",
+        "...rrr..rrr.....",
+        "..rRwrr rRwr....".replace(" ", "r"),
+        "..rrrrr.rrrr....",
+        "..drrrd.drrd....",
+        "...ddd...dd.rrr.",
+        "....rrr....rRwr.",
+        "...rRwrr...rrrr.",
+        "...rrrrr...drrd.",
+        "...drrrd....dd..",
+        "....ddd.........",
+        "................",
+    ], {"g": (46, 120, 40, 255), "G": (90, 170, 70, 255), "r": (200, 30, 60, 255), "R": (240, 90, 110, 255),
+        "w": (255, 220, 230, 255), "d": (130, 16, 40, 255)})
+    meat = [
+        "................",
+        "................",
+        "......mmmm......",
+        "....mmmmmmmm....",
+        "...mmMMmmmmmm...",
+        "..mmMMmmmfmmmm..",
+        "..mmmmmmffmmmm..",
+        "..mmmmmmmmmmmm..",
+        "..mmmmmmmmmmmb..",
+        "...mmmmmmmmmb...",
+        "....mmmmmmbbww..",
+        "......bbbb..www.",
+        "............www.",
+        ".............w..",
+        "................",
+        "................",
+    ]
+    icon("raw_meat", meat, {"m": (214, 70, 70, 255), "M": (240, 130, 130, 255), "f": (250, 220, 220, 255),
+                            "b": (160, 40, 40, 255), "w": (240, 236, 224, 255)})
+    icon("cooked_meat", meat, {"m": (150, 82, 40, 255), "M": (196, 128, 70, 255), "f": (220, 170, 110, 255),
+                               "b": (96, 50, 24, 255), "w": (240, 236, 224, 255)})
+
+    icon("heart", [
+        "................",
+        "................",
+        "..dddd....dddd..",
+        ".drrrrd..drrrrd.",
+        "drwwrrrddrrrrrrd",
+        "drwrrrrrrrrrrrrd",
+        "drrrrrrrrrrrrrrd",
+        "drrrrrrrrrrrrrrd",
+        ".drrrrrrrrrrrrd.",
+        "..drrrrrrrrrrd..",
+        "...drrrrrrrrd...",
+        "....drrrrrrd....",
+        ".....drrrrd.....",
+        "......drrd......",
+        ".......dd.......",
+        "................",
+    ], {"d": (90, 10, 20, 255), "r": (224, 50, 60, 255), "w": (255, 200, 200, 255)})
+    icon("drop", [
+        "................",
+        ".......dd.......",
+        "......dbbd......",
+        "......dbbd......",
+        ".....dbbbbd.....",
+        ".....dbbbbd.....",
+        "....dbwbbbbd....",
+        "....dbwbbbbd....",
+        "...dbwbbbbbbd...",
+        "...dbwbbbbbbd...",
+        "...dbbbbbbbbd...",
+        "...dbbbbbbbbd...",
+        "....dbbbbbbd....",
+        ".....dbbbbd.....",
+        "......dddd......",
+        "................",
+    ], {"d": (20, 50, 120, 255), "b": (60, 140, 230, 255), "w": (200, 230, 255, 255)})
+
+
+items()

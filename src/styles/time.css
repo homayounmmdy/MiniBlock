@@ -1,7 +1,149 @@
-.clock .time {
+/* Top-left: day and time, then health, hunger and thirst */
+.hud {
   position: fixed;
-  top: 20px;
-  left: 20px;
-  background-color: white;
-  padding: 0.5rem;
+  top: 16px;
+  left: 16px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: bold 14px/1.2 monospace;
+  pointer-events: none;
+}
+
+.hud-clock {
+  background: rgba(255, 255, 255, 0.92);
+  border: 3px solid #5a5a5a;
+  border-radius: 6px;
+  padding: 4px 8px;
+  width: fit-content;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-icon {
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.hud-clock.is-night {
+  background: #1d2440;
+  color: #e8ecff;
+  border-color: #0d1020;
+}
+
+.stat-bar {
+  width: 130px;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid #333;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.stat-fill {
+  display: block;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.stat.health .stat-fill { background: #e03c3c; }
+.stat.hunger .stat-fill { background: #d9902b; }
+.stat.thirst .stat-fill { background: #3c8de0; }
+
+.stat.low .stat-bar {
+  animation: low-pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes low-pulse {
+  from { border-color: #333; }
+  to { border-color: #ff4040; }
+}
+
+.toast {
+  margin-top: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  width: fit-content;
+  max-width: 260px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: none;
+}
+
+/* Night: dark everywhere except a small light around the player */
+.night {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s linear;
+  background: radial-gradient(
+    circle at var(--px, 50%) var(--py, 50%),
+    rgba(8, 12, 40, 0.1) 0,
+    rgba(8, 12, 40, 0.45) 110px,
+    rgba(8, 12, 40, 0.82) 260px
+  );
+}
+
+/* Death screen */
+.death {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(120, 0, 0, 0.55);
+  align-items: center;
+  justify-content: center;
+}
+
+.death.show {
+  display: flex;
+}
+
+.death-card {
+  background: #2b2b2b;
+  color: #fff;
+  border: 4px solid #5a5a5a;
+  border-radius: 10px;
+  padding: 24px 28px;
+  text-align: center;
+  font: 16px/1.5 monospace;
+  max-width: 320px;
+}
+
+.death-card h1 {
+  font-size: 30px;
+  color: #ff6b6b;
+  margin-bottom: 8px;
+}
+
+.death-card .small {
+  font-size: 13px;
+  color: #bbb;
+}
+
+.respawn {
+  margin-top: 14px;
+  padding: 10px 22px;
+  font: bold 16px monospace;
+  background: #6aa84f;
+  color: #fff;
+  border: 3px solid #38761d;
+  border-radius: 6px;
+  cursor: pointer;
 }

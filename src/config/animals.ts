@@ -1,5 +1,3 @@
-import { CHICKEN, COW, SHEEP } from "./storage";
-
 export type AnimalKind = "sheep" | "chicken" | "cow";
 
 export type AnimalConfig = {
@@ -8,16 +6,16 @@ export type AnimalConfig = {
   amount: number;
   // Milliseconds between steps
   move: number;
-  // localStorage key for how many the player has caught
-  storageKey: string;
+  // Raw meat the player gets for catching one
+  meat: number;
   // Name of the sound to play now and then, when the player is near
   sound?: "sheep";
 };
 
 export const ANIMALS: AnimalConfig[] = [
-  { kind: "sheep", amount: 0.012, move: 1500, storageKey: SHEEP, sound: "sheep" },
-  { kind: "chicken", amount: 0.012, move: 900, storageKey: CHICKEN },
-  { kind: "cow", amount: 0.008, move: 2200, storageKey: COW },
+  { kind: "sheep", amount: 0.012, move: 1500, meat: 2, sound: "sheep" },
+  { kind: "chicken", amount: 0.012, move: 900, meat: 1 },
+  { kind: "cow", amount: 0.008, move: 2200, meat: 3 },
 ];
 
 // Animals make their sound only when the player is this many blocks away or closer

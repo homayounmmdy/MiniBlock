@@ -1,78 +1,68 @@
 .inventory-box {
-  display: grid;
-  grid-template-columns: repeat(6, 64px); /* 6 columns, each 64px wide */
-  grid-gap: 8px; /* Space between slots */
-  padding: 16px;
+  display: flex;
+  gap: 8px;
+  padding: 12px;
   background-color: #8b8b8b;
   border: 4px solid #5a5a5a;
   border-radius: 8px;
-  position: absolute;
+  position: fixed;
   bottom: 10px;
   left: 50%;
-  right: 50%;
-  transform: translate(-50%);
-  margin: 0px auto;
+  transform: translateX(-50%);
   z-index: 99;
-  width: fit-content;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
 }
 
 .slot {
   position: relative;
+  flex: 0 0 auto;
   width: var(--blockSize);
   height: var(--blockSize);
   background-color: #c6c6c6;
   border: 2px solid #5a5a5a;
   box-sizing: border-box;
   background-position: center;
-  background-size: cover;
+  background-size: 80%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  padding: 0;
+  cursor: pointer;
 }
 
 .slot:hover {
   background-color: #a8a8a8;
-  cursor: pointer;
 }
 
-.inventory-box .bush {
-    background-image: url("/images/bush.webp");
+.slot.food {
+  border-color: #b06a2a;
 }
 
-.inventory-box .sheep {
-    background-image: url("/images/sheep.webp");
-}
-.inventory-box .chicken {
-    background-image: url("/images/chicken.webp");
-    image-rendering: pixelated;
+.slot.selected {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #ffd54a;
 }
 
-.inventory-box .cow {
-    background-image: url("/images/cow.webp");
-    image-rendering: pixelated;
+.slot .count {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font: bold 13px/1.2 monospace;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
 }
 
-.inventory-box .wood {
-    background-image: url("/images/tree.webp");
-    image-rendering: pixelated;
-}
-
-.inventory-box .stone {
-    background-image: url("/images/stone.webp");
-    image-rendering: pixelated;
-}
-
-.slot span {
-    position: absolute;
-    right: 2px;
-    bottom: 0;
-    font: bold 13px/1.2 monospace;
-    color: #fff;
-    text-shadow: 1px 1px 0 #000;
+.inventory-box .hint {
+  font: bold 13px monospace;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+  padding: 4px 8px;
 }
 
 @media (max-width: 480px) {
   .inventory-box {
-    grid-template-columns: repeat(6, 46px);
-    grid-gap: 6px;
     padding: 8px;
+    gap: 6px;
   }
 
   .inventory-box .slot {

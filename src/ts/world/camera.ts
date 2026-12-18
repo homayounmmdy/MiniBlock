@@ -25,4 +25,9 @@ export class Camera {
     this.offsetY = clamp(viewH / 2 - y - BLOCK_SIZE / 2, this.worldHeight - viewH);
     this.world.style.transform = `translate(${this.offsetX}px, ${this.offsetY}px)`;
   }
+
+  /** Where a point of the world is on the screen. */
+  toScreen(x: number, y: number): { x: number; y: number } {
+    return { x: x + this.offsetX, y: y + this.offsetY };
+  }
 }

@@ -9,14 +9,9 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
       <div class="user" id="user"></div>
     </div>
   </div>
-  <div class="inventory-box">
-    <div class="slot bush" data-bush-count="0"><span class="bush-count">0</span></div>
-    <div class="slot sheep" data-sheep-count="0"><span class="sheep-count">0</span></div>
-    <div class="slot chicken" data-chicken-count="0"><span class="chicken-count">0</span></div>
-    <div class="slot cow" data-cow-count="0"><span class="cow-count">0</span></div>
-    <div class="slot wood" data-wood-count="0"><span class="wood-count">0</span></div>
-    <div class="slot stone" data-stone-count="0"><span class="stone-count">0</span></div>
-  </div>
+  <div class="night" id="night"></div>
+  <div class="hud" id="hud"></div>
+  <div class="inventory-box" id="hotbar"></div>
   <div class="dpad" aria-label="Move">
     <button class="dpad-btn up" data-dir="up" aria-label="Up">▲</button>
     <button class="dpad-btn left" data-dir="left" aria-label="Left">◀</button>
@@ -26,7 +21,5 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div class="sound-toggle" id="soundToggle">
     <div class="sound-icon sound-on" id="soundIcon"></div>
   </div>
-  <div class="clock">
-    <div class="time" id="time">00<span class="colon">:</span>00</div>
-  </div>
+  <div class="death" id="death"></div>
 `;
